@@ -1,0 +1,34 @@
+# KnowledgeHub AI - Runtime & System Requirements
+# This file outlines the runtime environment, dependencies, and engine requirements.
+
+# Engine Prerequisites
+node>=18.0.0
+npm>=9.0.0
+
+# Critical Runtime Dependencies
+@google/genai>=2.4.0
+express>=4.21.2
+vite>=6.2.3
+react>=19.0.1
+react-dom>=19.0.1
+motion>=12.23.24
+cheerio>=1.2.0
+mammoth>=1.12.0
+pdf-parse>=2.4.5
+multer>=2.2.0
+bcryptjs>=3.0.3
+jsonwebtoken>=9.0.3
+dotenv>=17.2.3
+lucide-react>=0.546.0
+react-markdown>=10.1.0
+
+# Development & Compiling Requirements
+typescript~5.8.2
+tsx>=4.21.0
+esbuild>=0.25.0
+tailwindcss>=4.1.14
+@types/node>=22.14.0
+@types/express>=4.17.21
+
+# Environment Variables Configuration
+# GEMINI_API_KEY is required for the backend agent workflow to run properly.

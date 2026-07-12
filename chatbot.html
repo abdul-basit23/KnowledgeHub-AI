@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Chatbot</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117; --surface: #1a1d27; --card: #21243a; --border: #2e3250;
+      --accent: #6c63ff; --accent2: #a78bfa; --green: #34d399; --red: #f87171;
+      --text: #e2e8f0; --muted: #94a3b8; --radius: 14px;
+    }
+    body { font-family: "Segoe UI",system-ui,sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    #login-page { width:100%; max-width:420px; padding:2rem; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2.5rem; box-shadow: 0 25px 60px rgba(0,0,0,.5); }
+    .login-logo { width:52px;height:52px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin-bottom:1.5rem;box-shadow:0 0 20px rgba(108,99,255,.4); }
+    .login-card h1 { font-size:1.5rem;margin-bottom:.4rem; }
+    .login-card p  { color:var(--muted);font-size:.9rem;margin-bottom:2rem; }
+    label { display:block;font-size:.82rem;color:var(--muted);margin-bottom:.4rem;letter-spacing:.04em; }
+    input[type="email"],input[type="text"] { width:100%;padding:.75rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s; }
+    input:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,99,255,.2); }
+    .btn { display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.4rem;border:none;border-radius:10px;cursor:pointer;font-size:.95rem;font-weight:600;transition:transform .15s,box-shadow .15s; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;width:100%;margin-top:1.2rem;box-shadow:0 4px 20px rgba(108,99,255,.35); }
+    .btn-primary:hover { box-shadow:0 6px 26px rgba(108,99,255,.5); }
+    #login-err { margin-top:1rem;padding:.65rem 1rem;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);border-radius:8px;color:var(--red);font-size:.88rem;display:none; }
+    #chat-page { display:none;flex-direction:column;width:100%;max-width:780px;height:100vh;padding:1rem; }
+    .chat-header { display:flex;align-items:center;gap:.9rem;padding:.9rem 1.2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:.8rem; }
+    .chat-header .avatar { width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0; }
+    .chat-header .info h2 { font-size:1rem; }
+    .chat-header .info p  { font-size:.78rem;color:var(--green); }
+    .chat-header .logout { margin-left:auto;background:none;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:.4rem .8rem;cursor:pointer;font-size:.82rem;transition:border-color .2s,color .2s; }
+    .chat-header .logout:hover { border-color:var(--red);color:var(--red); }
+    .quick-help { display:flex;flex-wrap:wrap;gap:.5rem;padding:.5rem 0 .8rem; }
+    .pill { padding:.35rem .8rem;background:var(--card);border:1px solid var(--border);border-radius:20px;font-size:.78rem;color:var(--muted);cursor:pointer;transition:border-color .2s,color .2s;white-space:nowrap; }
+    .pill:hover { border-color:var(--accent2);color:var(--accent2); }
+    #messages { flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.7rem;padding-right:.3rem;padding-bottom:.4rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent; }
+    .msg { display:flex;gap:.7rem;align-items:flex-end; }
+    .msg.user { flex-direction:row-reverse; }
+    .bubble { max-width:72%;padding:.7rem 1rem;border-radius:14px;font-size:.93rem;line-height:1.5;word-break:break-word; }
+    .msg.bot  .bubble { background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px; }
+    .msg.user .bubble { background:linear-gradient(135deg,var(--accent),var(--accent2));border-bottom-right-radius:4px; }
+    .msg-icon { width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0; }
+    .msg.bot  .msg-icon { background:var(--surface);border:1px solid var(--border); }
+    .msg.user .msg-icon { background:rgba(108,99,255,.3); }
+    .badge { display:inline-block;padding:.18rem .55rem;border-radius:6px;font-size:.75rem;font-weight:600;margin-right:.3rem; }
+    .badge-ok  { background:rgba(52,211,153,.15);color:var(--green); }
+    .badge-err { background:rgba(248,113,113,.15);color:var(--red); }
+    .badge-inf { background:rgba(167,139,250,.15);color:var(--accent2); }
+    .user-table { width:100%;border-collapse:collapse;font-size:.83rem;margin-top:.5rem; }
+    .user-table th { color:var(--muted);text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--border); }
+    .user-table td { padding:.4rem .6rem;border-bottom:1px solid rgba(46,50,80,.5); }
+    .user-table tr:last-child td { border-bottom:none; }
+    .input-row { display:flex;gap:.6rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.55rem .7rem;margin-top:.8rem; }
+    #chat-input { flex:1;background:none;border:none;outline:none;color:var(--text);font-size:.95rem;resize:none;font-family:inherit;max-height:120px;overflow-y:auto; }
+    #chat-input::placeholder { color:var(--muted); }
+    .send-btn { width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s,transform .15s; }
+    .send-btn:hover { opacity:.85;transform:scale(1.05); }
+    .send-btn svg { width:16px;height:16px;fill:#fff; }
+    .typing { display:flex;gap:5px;align-items:center;padding:.6rem .8rem; }
+    .dot { width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce .9s infinite; }
+    .dot:nth-child(2){animation-delay:.15s;} .dot:nth-child(3){animation-delay:.3s;}
+    @keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+    code { background:rgba(108,99,255,.15);padding:.1rem .35rem;border-radius:5px;font-size:.85em;color:var(--accent2); }
+    del { color:var(--red);opacity:.7; }
+  </style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">&#x1F916;</div>
+    <h1>Welcome back</h1>
+    <p>Enter your email to access the admin chatbot</p>
+    <label for="email-input">Email address</label>
+    <input type="email" id="email-input" placeholder="you@example.com" />
+    <div id="login-err">&#x26A0; Email not found. Ask an admin to add your account.</div>
+    <button class="btn btn-primary" id="login-btn">Continue &#x2192;</button>
+    <div style="margin-top:1.2rem;padding:.65rem 1rem;background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.25);border-radius:8px;font-size:.8rem;color:var(--muted);line-height:1.7">
+      &#x1F511; <strong style="color:var(--accent2)">Default accounts:</strong><br>
+      admin@chatbot.com &nbsp;&#x2022;&nbsp; basit@gmail.com
+    </div>
+  </div>
+</div>
+
+<div id="chat-page">
+  <div class="chat-header">
+    <div class="avatar">&#x1F916;</div>
+    <div class="info"><h2>Admin Chatbot</h2><p>&#x25CF; Online</p></div>
+    <button class="logout" id="logout-btn">Log out</button>
+  </div>
+  <div class="quick-help">
+    <span class="pill" data-cmd='Add user "alice@example.com" name "Alice" phone "+1234" city "NY"'>&#x2795; Add user</span>
+    <span class="pill" data-cmd='Remove user "alice@example.com"'>&#x1F5D1; Remove user</span>
+    <span class="pill" data-cmd="Update alice's city to Cordoba">&#x270F; Update field</span>
+    <span class="pill" data-cmd="List all users">&#x1F4CB; List users</span>
+  </div>
+  <div id="messages"></div>
+  <div class="input-row">
+    <textarea id="chat-input" rows="1" placeholder="e.g. Add user john@x.com phone +92332 ..."></textarea>
+    <button class="send-btn" id="send-btn" title="Send">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const DB_KEY = 'chatbot_users';
+function loadUsers(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{};}catch{return {};}}
+function saveUsers(db){localStorage.setItem(DB_KEY,JSON.stringify(db));}
+
+(function seed(){
+  const SEED_VER='v2';
+  const db=loadUsers();
+  const defaults=[
+    {email:'admin@chatbot.com',name:'Admin',role:'admin',city:'',phone:''},
+    {email:'basit@gmail.com',  name:'Basit',role:'admin',city:'',phone:''}
+  ];
+  // always ensure default accounts exist (safe to run repeatedly)
+  defaults.forEach(u=>{ if(!db[u.email]) db[u.email]=u; });
+  localStorage.setItem('chatbot_seed_ver',SEED_VER);
+  saveUsers(db);
+})();
+
+let currentUser=null;
+const loginPage=document.getElementById('login-page');
+const chatPage=document.getElementById('chat-page');
+const emailInput=document.getElementById('email-input');
+const loginErr=document.getElementById('login-err');
+
+function tryLogin(email){
+  email=email.trim().toLowerCase();
+  const db=loadUsers();
+  if(db[email]){
+    currentUser=db[email];
+    loginPage.style.display='none';
+    chatPage.style.display='flex';
+    greetUser();
+  }else{
+    loginErr.style.display='block';
+  }
+}
+
+document.getElementById('login-btn').addEventListener('click',()=>tryLogin(emailInput.value));
+emailInput.addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin(emailInput.value);});
+document.getElementById('logout-btn').addEventListener('click',()=>{
+  currentUser=null;
+  chatPage.style.display='none';
+  loginPage.style.display='flex';
+  emailInput.value='';
+  loginErr.style.display='none';
+  document.getElementById('messages').innerHTML='';
+});
+
+const messagesEl=document.getElementById('messages');
+const chatInput=document.getElementById('chat-input');
+
+chatInput.addEventListener('input',()=>{chatInput.style.height='auto';chatInput.style.height=Math.min(chatInput.scrollHeight,120)+'px';});
+document.getElementById('send-btn').addEventListener('click',sendMessage);
+chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{chatInput.value=p.dataset.cmd;chatInput.focus();}));
+
+function addMsg(html,role='bot'){
+  const w=document.createElement('div');
+  w.className='msg '+role;
+  w.innerHTML='<div class="msg-icon">'+(role==='bot'?'&#x1F916;':'&#x1F464;')+'</div><div class="bubble">'+html+'</div>';
+  messagesEl.appendChild(w);
+  messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function showTyping(){
+  const w=document.createElement('div');
+  w.className='msg bot';w.id='typing';
+  w.innerHTML='<div class="msg-icon">&#x1F916;</div><div class="bubble"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  messagesEl.appendChild(w);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function removeTyping(){const t=document.getElementById('typing');if(t)t.remove();}
+
+function sendMessage(){
+  const text=chatInput.value.trim();
+  if(!text)return;
+  addMsg(esc(text),'user');
+  chatInput.value='';chatInput.style.height='auto';
+  showTyping();
+  setTimeout(()=>{removeTyping();addMsg(processCommand(text),'bot');},500);
+}
+
+function greetUser(){
+  setTimeout(()=>addMsg('Hello <strong>'+esc(currentUser.name||currentUser.email)+'</strong> &#x1F44B;<br>I\'m your admin assistant. I can help you manage users.<br><br>Try: <code>add user "email@x.com" name "Name" phone "+1555" city "Lahore"</code><br>or use the quick buttons above.'),300);
+}
+
+function processCommand(raw){
+  if(/\b(list|show|display|get all)\b.*(user|people|accounts)/i.test(raw)) return cmdList();
+  if(/\b(add|create|register|new)\b.*\buser\b/i.test(raw)||/\badd\b.*@/i.test(raw)) return cmdAdd(raw);
+  if(/\b(remove|delete|drop)\b.*(user\b|@)/i.test(raw)) return cmdRemove(raw);
+  if(/\b(update|change|set|edit)\b/i.test(raw)) return cmdUpdate(raw);
+  if(/\b(help|what can|how)\b/i.test(raw)) return helpMsg();
+  return 'I didn\'t understand that. Type <code>help</code> to see available commands.';
+}
+
+function extract(text,key){
+  let m=text.match(new RegExp(key+'[:\\s]+["\u201c\u201d]([^"\']+)["\u201c\u201d]','i'));
+  if(m)return m[1].trim();
+  m=text.match(new RegExp(key+'[:\\s]+(\\S+)','i'));
+  return m?m[1].trim():null;
+}
+function extractEmail(text){const m=text.match(/[\w.+-]+@[\w.-]+\.\w+/i);return m?m[0].toLowerCase():null;}
+function findUser(token){
+  const db=loadUsers();
+  token=token.toLowerCase().replace(/['"]/g,'').trim();
+  if(db[token])return db[token];
+  return Object.values(db).find(u=>u.name&&u.name.toLowerCase().includes(token)||u.email&&u.email.toLowerCase().includes(token))||null;
+}
+
+function cmdList(){
+  const db=loadUsers();const users=Object.values(db);
+  if(!users.length)return '<span class="badge badge-err">Empty</span> No users found.';
+  return '<span class="badge badge-ok">'+users.length+' users</span><br><table class="user-table"><tr><th>Name</th><th>Email</th><th>Phone</th><th>City</th><th>Role</th></tr>'+
+    users.map(u=>'<tr><td>'+esc(u.name||'—')+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.phone||'—')+'</td><td>'+esc(u.city||'—')+'</td><td>'+esc(u.role||'user')+'</td></tr>').join('')+'</table>';
+}
+
+function cmdAdd(raw){
+  const email=extractEmail(raw);
+  if(!email)return '<span class="badge badge-err">Error</span> No email address found in your message.';
+  const db=loadUsers();
+  if(db[email])return '<span class="badge badge-err">Exists</span> <strong>'+esc(email)+'</strong> is already registered.';
+  const name=extract(raw,'name')||email.split('@')[0];
+  const phone=extract(raw,'phone')||extract(raw,'number')||'';
+  const city=extract(raw,'city')||'';
+  const role=extract(raw,'role')||'user';
+  db[email]={email,name,phone,city,role};saveUsers(db);
+  return '<span class="badge badge-ok">Added</span> User created!<br><table class="user-table"><tr><th>Field</th><th>Value</th></tr>'+
+    '<tr><td>Email</td><td>'+esc(email)+'</td></tr><tr><td>Name</td><td>'+esc(name)+'</td></tr>'+
+    '<tr><td>Phone</td><td>'+esc(phone||'—')+'</td></tr><tr><td>City</td><td>'+esc(city||'—')+'</td></tr>'+
+    '<tr><td>Role</td><td>'+esc(role)+'</td></tr></table>';
+}
+
+function cmdRemove(raw){
+  const email=extractEmail(raw);
+  const user=email?findUser(email):findUser(raw.replace(/remove|delete|drop|user|the|please|can you/gi,'').trim());
+  if(!user)return '<span class="badge badge-err">Not found</span> User not found. Use <code>list all users</code> to see existing accounts.';
+  const db=loadUsers();delete db[user.email];saveUsers(db);
+  return '<span class="badge badge-ok">Removed</span> <strong>'+esc(user.name||user.email)+'</strong> ('+esc(user.email)+') has been deleted.';
+}
+
+function cmdUpdate(raw){
+  const toIdx=raw.search(/\bto\b/i);
+  if(toIdx===-1)return '<span class="badge badge-err">Error</span> Please specify what to update, e.g. <code>update alice\'s city to Karachi</code>';
+  const value=raw.slice(toIdx+2).trim().replace(/^["']|["']$/g,'');
+  const midRaw=raw.slice(0,toIdx).replace(/\b(update|change|set|edit|modify)\b/i,'').trim();
+  const FIELDS=['name','phone','number','city','email','role'];
+  let field=null;
+  for(const f of FIELDS){if(new RegExp('\\b'+f+'\\b','i').test(midRaw)){field=f==='number'?'phone':f;break;}}
+  const whoRaw=midRaw.replace(field?new RegExp('\\b'+field+'\\b','i'):/$/,'').replace(/['']s?\s*$/,'').trim();
+  const user=findUser(whoRaw);
+  if(!user)return '<span class="badge badge-err">Not found</span> Could not find user "<em>'+esc(whoRaw)+'</em>". Try <code>list all users</code>.';
+  if(!field)return '<span class="badge badge-err">Error</span> Please specify which field to update (name, phone, city, role, email).';
+  const db=loadUsers();const old=db[user.email][field]||'—';
+  if(field==='email'){
+    const ne=value.toLowerCase();db[ne]={...db[user.email],email:ne};delete db[user.email];saveUsers(db);
+    return '<span class="badge badge-ok">Updated</span> Email changed: <del>'+esc(user.email)+'</del> &#x2192; <strong>'+esc(ne)+'</strong>';
+  }
+  db[user.email][field]=value;saveUsers(db);
+  return '<span class="badge badge-ok">Updated</span> <strong>'+esc(user.name||user.email)+'</strong>\'s <em>'+esc(field)+'</em> changed: <del>'+esc(old)+'</del> &#x2192; <strong>'+esc(value)+'</strong>';
+}
+
+function helpMsg(){
+  return 'Here\'s what I can do:<br><br>'+
+    '<span class="badge badge-inf">add</span> <code>add user "email@x.com" name "Full Name" phone "+1555" city "NY"</code><br>'+
+    '<span class="badge badge-inf">remove</span> <code>remove user "email@x.com"</code> or <code>remove user john</code><br>'+
+    '<span class="badge badge-inf">update</span> <code>update john\'s city to Karachi</code><br>'+
+    '<span class="badge badge-inf">list</span> <code>list all users</code>';
+}
+
+function esc(str){if(!str)return'';return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
